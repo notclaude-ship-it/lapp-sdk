@@ -21,8 +21,8 @@ const LIRC: &str = "/dev/lirc0";
 const SPI: &str = "/dev/spidev0.1";
 const LIRC_SET_SEND_CARRIER: c_ulong = 0x4004_6913;
 const SPI_IOC_WR_MAX_SPEED_HZ: c_ulong = 0x4004_6b04;
-/// 1 MHz : un bit SPI dure 1 µs.
-const SPI_HZ: u32 = 1_000_000;
+/// 19,2 MHz / 20 : fréquence réellement produite par le contrôleur (demander 1 MHz donne aussi 960 kHz).
+const SPI_HZ: u32 = 960_000;
 
 extern "C" {
     fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
@@ -47,16 +47,19 @@ pub fn available() -> bool {
     fs::metadata(LIRC).is_ok() || (fs::metadata(SPI).is_ok() && spi_is_ir())
 }
 
-/// Porteuse échantillonnée à 1 bit par microseconde (rapport cyclique 50 %).
+/// Porteuse échantillonnée au rythme du bus SPI (rapport cyclique 50 %).
 fn spi_bits(carrier_hz: u32, pattern: &[u32]) -> Vec<u8> {
+    let hz = SPI_HZ as u64;
+    // numéro du bit correspondant à un instant en µs
+    let bit = |us: u64| (us * hz / 1_000_000) as usize;
     let total: u64 = pattern.iter().map(|&d| d as u64).sum();
-    let mut out = vec![0u8; (total as usize + 7) / 8 + 1];
+    let mut out = vec![0u8; bit(total) / 8 + 2];
     let mut t = 0u64;
     for (i, &d) in pattern.iter().enumerate() {
         if i % 2 == 0 {
-            for k in 0..d as u64 {
-                if (k * carrier_hz as u64) % 1_000_000 < 500_000 {
-                    let b = (t + k) as usize;
+            let first = bit(t);
+            for b in first..bit(t + d as u64) {
+                if ((b - first) as u64 * carrier_hz as u64) % hz < hz / 2 {
                     out[b / 8] |= 0x80 >> (b % 8);
                 }
             }
@@ -120,9 +123,9 @@ mod tests {
     #[test]
     fn bits_de_porteuse_et_silence() {
         let b = spi_bits(38_000, &[1000, 1000]);
-        let ones: u32 = b[..125].iter().map(|x| x.count_ones()).sum();
-        assert!((490..=510).contains(&ones));
-        assert!(b[125..].iter().all(|&x| x == 0));
+        let ones: u32 = b[..120].iter().map(|x| x.count_ones()).sum();
+        assert!((470..=490).contains(&ones));
+        assert!(b[120..].iter().all(|&x| x == 0));
     }
 
     #[test]
