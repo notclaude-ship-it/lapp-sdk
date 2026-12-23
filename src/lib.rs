@@ -32,6 +32,7 @@
 pub mod audio;
 mod gfx;
 mod input;
+pub mod ir;
 mod kbd;
 mod runtime;
 mod store;

@@ -124,6 +124,13 @@ Nécessite la permission `audio` dans le manifeste (sockets PipeWire / PulseAudi
 
 Exemple avec libvlc (callbacks audio) : voir `vlc.rs` de l'app VLC (`libvlc_audio_set_callbacks` + `libvlc_audio_set_format("S16N", 48000, 2)`, un `AudioOut` en `opaque`).
 
+## Infrarouge (`lapp_sdk::ir`)
+
+Permission `ir`. `ir::available()`, `ir::send_nec(adresse, commande)`, `ir::transmit(porteuse_hz, &[durées_µs])`
+(émission, silence, émission...). Pilotes : `/dev/lirc0`, sinon `/dev/spidev0.1` pour les téléphones `ir-spi`.
+En ligne de commande : `cargo build --release --bin irsend`, puis `irsend nec 0x04 0x08`.
+Sur un hôte où lapp isole les utilisateurs, le périphérique doit être accessible à l'utilisateur de la session.
+
 ## Données et ressources
 
 - `Store::open("state.conf")` : clé/valeur persistant dans `/data` (`get`, `get_i64`, `get_f32`, `get_bool`, `set`, `remove`), écriture atomique.
@@ -133,7 +140,7 @@ Exemple avec libvlc (callbacks audio) : voir `vlc.rs` de l'app VLC (`libvlc_audi
 
 ## Permissions du manifeste
 
-L'app n'a que ce que son manifeste demande (liste complète dans `../README.md`). Pour une app graphique : `display` (obligatoire pour la fenêtre), `storage`, et `gpu` pour le rendu OpenGL ES. Sans `gpu`, ou si EGL est indisponible, le SDK retombe sur le rendu CPU ; `LAPP_CPU=1` force le CPU. `gpu` partage l'espace de noms réseau (de fait l'accès réseau).
+L'app n'a que ce que son manifeste demande (liste complète dans `../README.md`). Pour une app graphique : `display` (obligatoire pour la fenêtre), `storage`, `ir` pour l'émetteur infrarouge, et `gpu` pour le rendu OpenGL ES. Sans `gpu`, ou si EGL est indisponible, le SDK retombe sur le rendu CPU ; `LAPP_CPU=1` force le CPU. `gpu` partage l'espace de noms réseau (de fait l'accès réseau).
 
 ## Développer sur PC
 
@@ -149,6 +156,7 @@ L'app n'a que ce que son manifeste demande (liste complète dans `../README.md`)
 - `src/text.rs` : polices, styles de texte, rastérisation
 - `src/input.rs` : `Event`, `Key`, `Scroller`
 - `src/ui.rs` : couleurs, thème, `Rect`, composants
+- `src/ir.rs` : émetteur infrarouge (`transmit`, `send_nec`)
 - `src/audio.rs` : sortie audio (`AudioOut`, `play_file`)
 - `src/store.rs`, `src/sys.rs` : stockage et environnement
 - `template/` et `tools/` : modèle de projet, `lapp-new`, `lapp-build`
