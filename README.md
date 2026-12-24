@@ -142,6 +142,8 @@ Sur un hôte où lapp isole les utilisateurs, le périphérique doit être acces
 
 L'app n'a que ce que son manifeste demande (liste complète dans `../README.md`). Pour une app graphique : `display` (obligatoire pour la fenêtre), `storage`, `ir` pour l'émetteur infrarouge, et `gpu` pour le rendu OpenGL ES. Sans `gpu`, ou si EGL est indisponible, le SDK retombe sur le rendu CPU ; `LAPP_CPU=1` force le CPU. `gpu` partage l'espace de noms réseau (de fait l'accès réseau).
 
+`mpris` : contrôle des lecteurs multimédia (ex. spotifyd) par un bus D-Bus filtré sur `/run/user/app/bus`, limité aux noms `org.mpris.MediaPlayer2.*`. Le SDK n'a pas de module MPRIS : l'app parle D-Bus elle-même.
+
 ## Développer sur PC
 
 - `cargo run -- --screenshot out.png` : rendu hors écran, idéal pour itérer sans appareil.
